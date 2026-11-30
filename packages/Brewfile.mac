@@ -89,6 +89,8 @@ cask "stellarium"
 cask "stirling-pdf"
 # Mesh VPN based on WireGuard
 cask "tailscale-app"
+# Virtual machines UI using QEMU
+cask "utm"
 # Vector editor
 cask "vectorcraft"
 # Disk encryption software focusing on security based on TrueCrypt

@@ -34,5 +34,7 @@ brew "prettierd"
 brew "python@3.14"
 # Powerful, clean, object-oriented scripting language
 brew "ruby"
+# Static analysis and lint tool, for (ba)sh scripts
+brew "shellcheck"
 # Modernized, complete, self-contained TeX/LaTeX engine
 brew "tectonic"
