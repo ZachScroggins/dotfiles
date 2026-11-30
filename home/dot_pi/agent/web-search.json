@@ -1,0 +1,25 @@
+{
+  "geminiApiKey": "!security find-generic-password -s gemini-api-key -w",
+  "searchRouting": {
+    "providers": [
+      "exa",
+      "firecrawl",
+      "gemini",
+      "duckduckgo"
+    ],
+    "fallbackOn": [
+      "transient",
+      "quota",
+      "network",
+      "invalid-response"
+    ]
+  },
+  "firecrawlBaseUrl": "https://api.firecrawl.dev",
+  "firecrawlApiKey": "!security find-generic-password -s firecrawl-api-key -w",
+  "firecrawlApiVersion": "v2",
+  "firecrawlFreshScrape": true,
+  "firecrawlPdfMaxPages": 20,
+  "fetchRouting": {
+    "allowRemoteHostedProviders": true
+  }
+}

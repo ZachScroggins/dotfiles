@@ -17,3 +17,18 @@
 Library
 Library/**
 {{ end }}
+
+# Pi agent: secrets, tokens, sessions and regenerated state. Never track these.
+.pi/agent/auth.json
+.pi/agent/mcp-auth.json
+.pi/agent/models-store.json
+.pi/agent/sessions
+.pi/agent/memory
+.pi/agent/npm
+.pi/agent/install
+.pi/agent/bin
+.pi/agent/claude-bridge
+.pi/agent/pi-web-access
+.pi/agent/web-search-cache
+.pi/agent/*.bak*
+.config/pi/web-search-cache
