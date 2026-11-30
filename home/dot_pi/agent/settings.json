@@ -1,0 +1,34 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "lastChangelogVersion": "1.7.0",
+  "defaultTools": [
+    "+codemode"
+  ],
+  "packages": [
+    "npm:pi-claude-bridge",
+    "npm:pi-web-access"
+  ],
+  "defaultProvider": "claude-bridge",
+  "defaultModel": "claude-sonnet-5-5",
+  "defaultThinkingLevel": "medium",
+  "enabledModels": [
+    "claude-bridge/claude-sonnet-5-5:medium",
+    "claude-bridge/claude-opus-5-5:high",
+    "claude-bridge/claude-haiku-5-5:low"
+  ],
+  "modelThinkingLevels": {
+    "claude-bridge/claude-sonnet-5-5": "medium",
+    "claude-bridge/claude-opus-5-5": "high",
+    "claude-bridge/claude-haiku-5-5": "low"
+  },
+  "skills": [
+    "~/.claude/plugins/marketplaces/obsidian-skills/skills/obsidian-cli",
+    "~/.claude/plugins/marketplaces/obsidian-skills/skills/obsidian-markdown",
+    "~/.claude/plugins/marketplaces/obsidian-skills/skills/obsidian-bases",
+    "~/.claude/skills/browser-harness",
+    "~/.claude/skills/updating-software-catalog"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0"
+  }
+}

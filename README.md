@@ -61,6 +61,16 @@ By hand:
 - Preview: `chezmoi diff` or `dotsync -n`.
 - New CLI tool for every machine: install it, run `brewbackup` and pick core, then add a row to `packages/native.txt`.
 
+## Pi agent
+
+Tracked: `~/.pi/agent` settings, `mcp.json`, `claude-bridge.json`, `APPEND_SYSTEM.md`, `extensions/` and `web-search.json`. Not tracked (listed in `home/.chezmoiignore`): auth tokens, sessions, memory and caches.
+
+- `XDG_CONFIG_HOME` is set, so pi-web-access reads `~/.config/pi/web-search.json`. That path is a symlink to `~/.pi/agent/web-search.json`.
+- `web-search.json` holds no keys. It reads them from the macOS Keychain, so on a new Mac create them first (each prompts for the value):
+  - `security add-generic-password -a "$USER" -s firecrawl-api-key -w`
+  - `security add-generic-password -a "$USER" -s gemini-api-key -w`
+- Never put API keys in this repo or in zsh config: the repo is public.
+
 ## Tested
 
 - `scripts/test-linux.sh` passes on Debian 13, Ubuntu 24.04, Fedora 45, Alpine and Arch as root (native packages), and on Debian 13 as a sudo user (Homebrew, all 30 formulae). Gaps on the native path: `tokei` on Ubuntu 24.04 and `unar` on Alpine (no package and no prebuilt binary).
