@@ -6,8 +6,8 @@
 #
 #   1. Homebrew + Xcode Command Line Tools, clone this repo to ~/dotfiles
 #   2. install-cli.sh --dev: Brewfile.core + Brewfile.dev, dotfiles (chezmoi), zsh
-#   3. Node LTS (fnm) and Rust (rustup), needed by the npm/cargo lines below
-#   4. Brewfile.mac: casks, fonts, VS Code extensions, cargo/uv/npm packages
+#   3. Node LTS (fnm) and Rust (rustup); npm globals into fnm's Node
+#   4. Brewfile.mac: casks, fonts, VS Code extensions, cargo/uv packages
 #   5. macos/defaults.sh: Dock, Finder, keyboard, trackpad settings
 # Safe to re-run. Written for macOS's bash 3.2.
 set -euo pipefail
@@ -52,7 +52,7 @@ sh "$DOTFILES_DIR/install-cli.sh" --dev --dir "$DOTFILES_DIR"
 eval "$(brew shellenv bash)"
 export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
-# 3. Node and Rust for the npm/cargo entries in Brewfile.mac
+# 3. Node and Rust for the npm/cargo entries in Brewfile.mac, then the npm globals
 if command -v fnm >/dev/null; then
   eval "$(fnm env --shell bash)"
   fnm ls 2>/dev/null | rg -q 'default' || { info "Installing Node LTS with fnm"; fnm install --lts && fnm default lts-latest; }
@@ -62,6 +62,18 @@ if ! command -v cargo >/dev/null; then
   info "Installing Rust with rustup"
   curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path
   export PATH="$HOME/.cargo/bin:$PATH"
+fi
+
+# npm globals go into fnm's default Node, where `npm ls -g` (npmbackup) and
+# `brew bundle dump` look. Left to brew bundle, they land in Homebrew's own node
+# (a dependency of mermaid-cli/prettierd) instead, off PATH. Installing them
+# first makes brew bundle see them as already installed.
+npm_pkgs=$(sed -n 's/^npm "\([^"]*\)".*/\1/p' "$DOTFILES_DIR/packages/Brewfile.mac")
+if [ -n "$npm_pkgs" ] && command -v fnm >/dev/null; then
+  # shellcheck disable=SC2086  # one argument per package
+  info "npm globals (fnm default Node): $(printf '%s ' $npm_pkgs)"
+  # shellcheck disable=SC2086
+  fnm exec --using=default npm install -g $npm_pkgs || warn "some npm globals failed (see above)"
 fi
 
 # 4. GUI apps, fonts, VS Code extensions, language packages
