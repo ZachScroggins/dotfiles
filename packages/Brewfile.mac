@@ -8,9 +8,10 @@ brew "cdrtools"
 # User-friendly command-line shell for UNIX-like operating systems
 brew "fish"
 
-# Nerd Fonts used by Ghostty/starship (were installed by hand, not in ~/Brewfile)
-cask "font-sauce-code-pro-nerd-font"
-cask "font-fira-code-nerd-font"
+# Nerd Fonts used by Ghostty/starship (installed by hand on the original Mac, so
+# they never appear in its dump; "keep" stops brewbackup offering to remove them)
+cask "font-sauce-code-pro-nerd-font" # brewbackup: keep
+cask "font-fira-code-nerd-font" # brewbackup: keep
 # Image editing and design software
 cask "affinity"
 # Tools for building Android applications
