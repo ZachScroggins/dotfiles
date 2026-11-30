@@ -1,5 +1,13 @@
 # ~/.zshrc — interactive shell setup. No PATH changes here (see ~/.zprofile).
 
+{{ if ne .chezmoi.os "darwin" -}}
+# --- SSH from the Mac sends its TERM and locale; fall back if this box lacks them
+if (( $+commands[infocmp] )) && ! infocmp "$TERM" >/dev/null 2>&1; then
+  export TERM=xterm-256color   # e.g. xterm-ghostty: unknown terminfo garbles typing
+fi
+[[ -n "$(locale 2>&1 >/dev/null)" ]] && export LC_ALL=C.UTF-8   # locale not generated here
+
+{{ end -}}
 # --- Shell options (replaces what oh-my-zsh set) ---------------------------
 setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
 setopt EXTENDED_GLOB INTERACTIVE_COMMENTS
@@ -69,7 +77,11 @@ eval "$(fnm env --use-on-cd --shell zsh)"
 {{ end }}
 # --- Claude Code: GitHub MCP token only for claude, not every process -------
 claude() {
+{{- if eq .chezmoi.os "darwin" }}
   GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token)" command claude "$@"
+{{- else }}
+  GITHUB_PERSONAL_ACCESS_TOKEN="$(gh auth token 2>/dev/null)" command claude "$@"   # gh may not be logged in here
+{{- end }}
 }
 
 # --- Config ------------------------------------------------------------

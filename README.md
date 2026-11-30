@@ -65,3 +65,4 @@ By hand:
 
 - `scripts/test-linux.sh` passes on Debian 13, Ubuntu 24.04, Fedora 45, Alpine and Arch as root (native packages), and on Debian 13 as a sudo user (Homebrew, all 30 formulae). Gaps on the native path: `tokei` on Ubuntu 24.04 and `unar` on Alpine (no package and no prebuilt binary).
 - `install-mac.sh` passes in a fresh macOS 27 VM (`scripts/test-mac-vm.sh`).
+- `install-cli.sh` runs on my Raspberry Pi 3 B+ (Debian 13, 1 GB RAM, Homebrew): every Brewfile.core tool installs from bottles, nothing builds from source.
