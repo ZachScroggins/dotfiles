@@ -1,5 +1,5 @@
 #!/bin/bash
-# install-mac.sh: full setup of a fresh Mac to match Zach's MacBook Pro.
+# install-mac.sh: set up a fresh Mac to match my MacBook Pro.
 #
 #   bash install-mac.sh [--no-defaults]
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/ZachScroggins/dotfiles/main/install-mac.sh)"

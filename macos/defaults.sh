@@ -1,5 +1,5 @@
 #!/bin/bash
-# macos/defaults.sh: macOS settings captured from Zach's MacBook Pro on 2026-11-25.
+# macos/defaults.sh: my macOS settings, captured from my MacBook Pro on 2026-11-25.
 # Only values that differ from a fresh macOS install are set. Re-runnable.
 # To capture a new setting: change it in System Settings, then find it with
 #   defaults read > /tmp/before.txt; (change it); defaults read > /tmp/after.txt; diff /tmp/before.txt /tmp/after.txt
