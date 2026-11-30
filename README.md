@@ -41,11 +41,22 @@ scripts/test-linux.sh run install-cli.sh in Docker (debian ubuntu fedora alpine 
 
 ## Everyday use
 
-- Edit a managed file: `chezmoi edit ~/.zshrc` (edits the source), then `chezmoi apply`. If you edited the live file directly: `chezmoi re-add ~/.zshrc`.
+Three commands, installed to `~/.local/bin` by chezmoi on every machine:
+
+| Command | What it does |
+|---|---|
+| `updateall` | Updates everything, then runs `brewbackup` (Mac) and `dotsync`. Mac: Homebrew, npm globals, pi. Linux: the system package manager, Homebrew if installed, and chezmoi itself if it came from get.chezmoi.io. |
+| `brewbackup` | Mac only. Dumps `~/Brewfile`, then for each installed entry missing from the repo asks which file it belongs in (core/dev/mac), and for each repo entry no longer installed asks whether to remove it. Lines ending in `# brewbackup: keep` are never flagged. |
+| `dotsync` | Two-way sync. Copies files you edited here into the repo (`chezmoi re-add`), offers a 3-way merge for edited templates (`.zshrc`, `.zshenv`, `.zprofile`, ...), handles deleted files and new files in watched config dirs, then commits, pulls, applies incoming changes (shown first) and pushes. Files you skip are never overwritten. |
+
+All three take `-n` (dry run) and `-y` (accept the safe defaults, no questions); `updateall` passes them on.
+
+By hand:
+
+- Edit a managed file: `chezmoi edit ~/.zshrc` (edits the source), then `chezmoi apply`. Or edit the live file and run `dotsync`.
 - Track a new file: `chezmoi add ~/.config/foo/config.toml`.
-- See what would change: `chezmoi diff`.
-- Add a CLI tool everywhere: add it to `packages/Brewfile.core` and a row to `packages/native.txt`.
-- Mac-only app: add it to `packages/Brewfile.mac`.
+- See what would change: `chezmoi diff` or `dotsync -n`.
+- Add a CLI tool everywhere: install it, run `brewbackup` and pick core, then add a row to `packages/native.txt`.
 
 ## Tested (2026-11-25)
 

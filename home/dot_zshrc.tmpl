@@ -28,12 +28,11 @@ alias ls="eza --icons --git"
 alias la="eza -a --icons --git"
 alias ll="eza -la --icons --git"
 alias lt="eza --tree --level=2 --long --icons --git"
-alias brewbackup="brew bundle dump --force --file=$HOME/Brewfile"
-alias brewupgrade="brew update && brew upgrade && brew bundle dump --force --file=$HOME/Brewfile"
+# brewbackup, updateall, dotsync: scripts in ~/.local/bin (from ~/dotfiles), so they work on Linux too
+alias brewupgrade="brew update && brew upgrade && brewbackup"
 alias npmbackup="npm ls -g --depth 0 > $HOME/globalnpmpackages.txt"
 alias npmupdate="npx npm-check-updates -g -u && npmbackup"
 alias piupdate="pi update --all"
-alias updateall="brewupgrade && npmupdate && piupdate"
 {{ else -}}
 (( $+commands[nvim] )) && alias vim=nvim
 alias tmux="tmux -2"

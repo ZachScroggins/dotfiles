@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# brewbackup: dump everything installed to ~/Brewfile, then bring the repo's
+# split Brewfiles (packages/Brewfile.core|dev|mac) up to date with it.
+#
+#   brewbackup        interactive: asks where each new entry goes, and whether to drop removed ones
+#   brewbackup -y     defaults: new formulae → dev, everything else → mac; removed entries kept
+#   brewbackup -n     dry run: dump to a temp file and only report
+#
+# Repo lines that end in "# brewbackup: keep" are never reported as removed
+# (for things installed outside Homebrew on this Mac, like the Nerd Fonts).
+# Changes are left uncommitted; run `dotsync` to commit and push them.
+# macOS only: on Linux the dump would lack every cask.
+set -uo pipefail
+
+DRY=0 YES=0
+for a in "$@"; do
+  case $a in
+    -n|--dry-run) DRY=1 ;;
+    -y|--yes) YES=1 ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown option: $a" >&2; exit 2 ;;
+  esac
+done
+
+if [ -t 1 ]; then B=$'\033[1;34m' Y=$'\033[1;33m' G=$'\033[1;32m' D=$'\033[2m' N=$'\033[0m'; else B='' Y='' G='' D='' N=''; fi
+info() { printf '%s==>%s %s\n' "$B" "$N" "$*"; }
+die()  { printf '%s!! %s%s\n' "$Y" "$*" "$N" >&2; exit 1; }
+if [ "$YES" -eq 0 ] && ! { : </dev/tty; } 2>/dev/null; then YES=1; fi
+ask() {   # ask "question" "c/d/M/s" → lowercase choice; the capital letter is the default
+  local def reply
+  def=$(printf '%s' "$2" | tr -cd '[:upper:]' | tr '[:upper:]' '[:lower:]')
+  if [ "$YES" -eq 1 ]; then printf '%s\n' "$def"; return; fi
+  printf '%s [%s] ' "$1" "$2" >/dev/tty
+  read -r reply </dev/tty || reply=
+  printf '%s\n' "${reply:-$def}" | cut -c1 | tr '[:upper:]' '[:lower:]'
+}
+
+[ "$(uname -s)" = Darwin ] || die "brewbackup is macOS-only (on Linux, edit packages/Brewfile.core by hand)"
+command -v brew >/dev/null || die "brew not found"
+if [ -n "${DOTFILES_DIR:-}" ]; then repo=$DOTFILES_DIR
+elif src=$(chezmoi source-path 2>/dev/null) && repo=$(git -C "$src" rev-parse --show-toplevel 2>/dev/null); then :
+else repo=$HOME/dotfiles; fi
+P=$repo/packages
+[ -f "$P/Brewfile.mac" ] || die "no $P/Brewfile.mac"
+
+dump=${BREWFILE:-$HOME/Brewfile}
+[ "$DRY" -eq 1 ] && dump=$(mktemp)
+info "brew bundle dump → $dump"
+brew bundle dump --force --file="$dump" || die "brew bundle dump failed"
+
+key() { sed -En 's/^(tap|brew|cask|mas|vscode|go|cargo|uv|npm|flatpak|krew|winget) "([^"]*)".*/\1 "\2"/p'; }
+file_of() { local x; for x in Brewfile.core Brewfile.dev Brewfile.mac; do key < "$P/$x" | while IFS= read -r l; do [ "$l" = "$1" ] && echo "$x"; done; done | head -n 1; }
+keys_of() { key < "$1" | sort -u; }
+
+repo_keys=$(cat "$P"/Brewfile.core "$P"/Brewfile.dev "$P"/Brewfile.mac | key | sort -u)
+keep_keys=$(cat "$P"/Brewfile.* | sed -n '/# brewbackup: keep/p' | key | sort -u)
+new=$(comm -23 <(keys_of "$dump") <(printf '%s\n' "$repo_keys"))
+gone=$(comm -13 <(keys_of "$dump") <(printf '%s\n' "$repo_keys") | comm -23 - <(printf '%s\n' "$keep_keys"))
+
+# full line + its "# description" comment from the dump, for a key
+entry_of() { awk -v k="$1" '/^#/ { c = $0; next } { line = $0; sub(/,.*/, "", line); if (line == k) { if (c != "") print c; print $0; exit } c = "" }' "$dump"; }
+
+# Replace FILE with TMP only if awk succeeded and the result is a sane size
+# (never shorter than FILE minus 2 lines), so a failure can't empty a Brewfile.
+commit_file() {
+  local file=$1 tmp=$2 before after
+  before=$(wc -l < "$file"); after=$(wc -l < "$tmp")
+  if [ "$after" -lt $((before - 2)) ]; then rm -f "$tmp"; die "refusing to shrink $file from $before to $after lines"; fi
+  cat "$tmp" > "$file"; rm -f "$tmp"
+}
+
+# insert TEXT after the last entry of the same type in FILE (else append)
+insert_into() {
+  local file=$1 type=$2 text=$3 last tmp txt
+  txt=$(mktemp); printf '%s\n' "$text" > "$txt"
+  last=$(awk -v t="$type" '$1 == t { n = NR } END { print n + 0 }' "$file")
+  tmp=$(mktemp)
+  if [ "$last" -gt 0 ]; then
+    awk -v n="$last" -v tf="$txt" '{ print } NR == n { while ((getline l < tf) > 0) print l }' "$file" > "$tmp" || { rm -f "$tmp" "$txt"; die "insert failed"; }
+  else
+    cat "$file" "$txt" > "$tmp"
+  fi
+  rm -f "$txt"
+  commit_file "$file" "$tmp"
+}
+
+# delete an entry and the "# description" line right above it
+remove_from() {
+  local file=$1 k=$2 tmp; tmp=$(mktemp)
+  awk -v k="$k" '{ line = $0; sub(/,.*/, "", line); sub(/ *#.*/, "", line)
+                   if (line == k) { held = ""; next }
+                   if (held != "") print held; held = ""
+                   if ($0 ~ /^# /) { held = $0; next }
+                   print }
+                 END { if (held != "") print held }' "$file" > "$tmp" || { rm -f "$tmp"; die "remove failed"; }
+  commit_file "$file" "$tmp"
+}
+
+changed=0
+if [ -n "$new" ]; then
+  info "Installed but not in the repo"
+  while IFS= read -r k; do
+    type=${k%% *}
+    text=$(entry_of "$k")
+    printf '\n  %s%s%s %s%s%s\n' "$G" "$k" "$N" "$D" "$(printf '%s\n' "$text" | sed -n 's/^# //p')" "$N"
+    [ "$DRY" -eq 1 ] && continue
+    if [ "$type" = brew ]; then choices="c/D/m/s"; else choices="c/d/M/s"; fi
+    r=$(ask "  add to [c]ore (every machine) / [d]ev / [m]ac / [s]kip" "$choices")
+    case $r in c) f=core ;; d) f=dev ;; m) f=mac ;; *) continue ;; esac
+    insert_into "$P/Brewfile.$f" "$type" "$text"; changed=1
+    echo "    → Brewfile.$f"
+  done <<< "$new"
+fi
+
+if [ -n "$gone" ]; then
+  echo; info "In the repo but not installed here"
+  while IFS= read -r k; do
+    f=$(file_of "$k")
+    printf '\n  %s%s%s %s(%s)%s\n' "$G" "$k" "$N" "$D" "$f" "$N"
+    [ "$DRY" -eq 1 ] && continue
+    r=$(ask "  [r]emove from $f / [k]eep" "r/K")
+    [ "$r" = r ] && remove_from "$P/$f" "$k" && changed=1 && echo "    removed"
+  done <<< "$gone"
+fi
+
+[ -n "$new$gone" ] || echo "    repo Brewfiles already match"
+[ "$DRY" -eq 1 ] && rm -f "$dump"
+if [ "$changed" -eq 1 ]; then
+  echo; git -C "$repo" --no-pager diff --stat -- packages
+  info "Run dotsync to commit and push"
+fi
